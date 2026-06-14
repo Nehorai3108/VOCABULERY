@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מאמן אוצר מילים 📚</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #4F46E5; --primary-light: #818CF8;
+            --success: #10B981; --danger: #EF4444; --warning: #F59E0B;
+            --bg: #EEF0FF; --card: #FFFFFF;
+            --text: #1F2937; --muted: #6B7280; --border: #E5E7EB;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; direction: rtl;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: linear-gradient(135deg, #4F46E5, #7C3AED);
+            color: white; padding: 18px 20px 14px; text-align: center;
+        }
+        .header h1 { font-size: 22px; font-weight: 700; }
+        .header p  { font-size: 13px; opacity: 0.75; margin-top: 3px; }
+
+        /* ── Tabs ── */
+        .tabs {
+            background: white; display: flex;
+            border-bottom: 2px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+        }
+        .tab {
+            flex: 1; padding: 12px 4px; text-align: center;
+            cursor: pointer; font-size: 13px; font-weight: 500;
+            color: var(--muted); border-bottom: 3px solid transparent;
+            transition: all 0.2s; user-select: none;
+        }
+        .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab:hover:not(.active) { background: #F9FAFB; color: var(--text); }
+
+        /* ── Layout ── */
+        .content { padding: 16px; max-width: 600px; margin: 0 auto; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* ── Add-form card ── */
+        .add-form {
+            background: white; border-radius: 14px; padding: 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 8px rgba(79,70,229,0.08);
+        }
+        .add-form h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--primary); }
+        .form-row { display: flex; gap: 8px; align-items: stretch; }
+        .form-row input {
+            flex: 1; padding: 10px 13px;
+            border: 2px solid var(--border); border-radius: 9px;
+            font-size: 14px; outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s; font-family: inherit;
+        }
+        .form-row input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
+        }
+        input.ltr { direction: ltr; text-align: left; }
+
+        /* ── Buttons ── */
+        .btn {
+            padding: 10px 16px; border: none; border-radius: 9px;
+            cursor: pointer; font-size: 14px; font-weight: 600;
+            transition: all 0.18s; font-family: inherit; white-space: nowrap;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #4338CA; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
+        .btn-ghost { background: transparent; color: var(--danger); padding: 6px 9px; font-size: 16px; }
+        .btn-ghost:hover { background: #FEF2F2; border-radius: 6px; }
+        .btn-outline {
+            padding: 12px; font-size: 14px; font-weight: 600;
+            background: white; border: 2px solid var(--border);
+            border-radius: 11px; cursor: pointer; font-family: inherit;
+            transition: all 0.18s; color: var(--text);
+        }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* ── Stats bar ── */
+        .stats-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .stat-chip {
+            background: white; border-radius: 20px; padding: 5px 13px;
+            font-size: 13px; color: var(--muted); border: 1px solid var(--border);
+        }
+        .stat-chip b { color: var(--text); }
+
+        /* ── Word list ── */
+        .word-list { display: flex; flex-direction: column; gap: 7px; }
+        .word-item {
+            background: white; border-radius: 11px; padding: 12px 14px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            border-right: 5px solid var(--border);
+            transition: border-color 0.3s, box-shadow 0.2s;
+            animation: slideIn 0.25s ease;
+        }
+        @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+        .word-item:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
+        .word-item.s1 { border-right-color: #FCD34D; }
+        .word-item.s2 { border-right-color: #FB923C; }
+        .word-item.s3 { border-right-color: #60A5FA; }
+        .word-item.s4 { border-right-color: #A78BFA; }
+        .word-item.mastered { border-right-color: var(--success); }
+        .word-texts { flex: 1; min-width: 0; }
+        .word-en { font-weight: 600; font-size: 15px; direction: ltr; text-align: left; color: var(--text); }
+        .word-he { font-size: 13px; color: var(--muted); margin-top: 2px; }
+        .word-meta { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+        .score-pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 12px; background: #F3F4F6; color: var(--muted); }
+        .score-pill.new  { background: #EEF2FF; color: #4338CA; }
+        .score-pill.done { background: #D1FAE5; color: #065F46; }
+        .empty-state { text-align: center; padding: 50px 20px; color: var(--muted); }
+        .empty-state .icon { font-size: 52px; margin-bottom: 12px; }
+        .empty-state p { font-size: 15px; line-height: 1.5; }
+
+        /* ── Flashcards ── */
+        .fc-container { display: flex; flex-direction: column; align-items: center; padding: 12px 0; }
+        .fc-mode-toggle {
+            display: flex; gap: 4px; background: white; border-radius: 10px;
+            padding: 4px; border: 1px solid var(--border); margin-bottom: 14px;
+        }
+        .mode-btn {
+            padding: 7px 14px; border-radius: 7px; border: none;
+            cursor: pointer; font-size: 13px; font-weight: 500;
+            background: transparent; color: var(--muted);
+            transition: all 0.18s; font-family: inherit;
+        }
+        .mode-btn.active { background: var(--primary); color: white; }
+        .card-counter { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+        .flip-card {
+            width: 100%; max-width: 360px; height: 230px;
+            perspective: 1200px; cursor: pointer; margin-bottom: 28px;
+        }
+        .flip-card-inner {
+            position: relative; width: 100%; height: 100%;
+            transition: transform 0.55s cubic-bezier(0.4,0,0.2,1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; -webkit-backface-visibility: hidden;
+            border-radius: 18px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 24px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.14);
+        }
+        .flip-card-front { background: linear-gradient(135deg,#4F46E5,#7C3AED); color: white; }
+        .flip-card-back  { background: linear-gradient(135deg,#059669,#10B981); color: white; transform: rotateY(180deg); }
+        .card-label { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; opacity: 0.7; margin-bottom: 14px; }
+        .card-word  { font-size: 30px; font-weight: 700; text-align: center; line-height: 1.2; }
+        .card-hint  { font-size: 12px; opacity: 0.65; margin-top: 18px; }
+        .card-nav { display: flex; gap: 14px; align-items: center; }
+        .btn-nav {
+            width: 50px; height: 50px; border-radius: 50%; background: white;
+            border: 2px solid var(--border); font-size: 20px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.18s; color: var(--text);
+        }
+        .btn-nav:hover:not(:disabled) { background: var(--primary); color: white; border-color: var(--primary); transform: scale(1.08); }
+        .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+        .fc-keyboard-hint {
+            margin-top: 18px; font-size: 12px; color: var(--muted);
+            background: white; border-radius: 8px; padding: 6px 14px;
+            border: 1px solid var(--border);
+        }
+        .fc-countdown-wrap {
+            width: 100%; max-width: 360px;
+            background: var(--border); border-radius: 10px;
+            height: 6px; margin-top: -20px; margin-bottom: 28px;
+            overflow: hidden; opacity: 0; transition: opacity 0.2s;
+        }
+        .fc-countdown-wrap.visible { opacity: 1; }
+        .fc-countdown-bar {
+            height: 100%; width: 100%;
+            background: linear-gradient(90deg, var(--success), #34D399);
+            border-radius: 10px;
+            transition: width 0.1s linear;
+        }
+        .fc-session-end {
+            text-align: center; padding: 40px 20px;
+            background: white; border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        .fc-session-end .icon { font-size: 60px; margin-bottom: 12px; }
+        .fc-session-end h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+        .fc-session-end p { color: var(--muted); margin-bottom: 24px; font-size: 14px; }
+
+        /* ── Test ── */
+        .test-setup { text-align: center; padding: 16px 0; }
+        .test-setup h2 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+        .test-setup > p { color: var(--muted); margin-bottom: 22px; font-size: 14px; }
+        .test-stat-row { display: flex; justify-content: center; gap: 14px; margin-bottom: 28px; }
+        .test-stat { background: white; border-radius: 13px; padding: 14px 22px; min-width: 90px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+        .test-stat-num { font-size: 30px; font-weight: 700; color: var(--primary); }
+        .test-stat-num.orange { color: var(--warning); }
+        .test-stat-num.green  { color: var(--success); }
+        .test-stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .test-session { display: none; }
+        .test-session.active { display: block; }
+        .progress-wrap { background: var(--border); border-radius: 10px; height: 8px; margin-bottom: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg,var(--primary),var(--primary-light)); border-radius: 10px; transition: width 0.4s ease; }
+        .progress-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+        .question-card { background: white; border-radius: 16px; padding: 32px 24px; margin-bottom: 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.08); text-align: center; }
+        .q-direction { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+        .q-word { font-size: 34px; font-weight: 700; color: var(--text); line-height: 1.2; }
+        .q-word.ltr { direction: ltr; }
+        .reveal-btn {
+            width: 100%; padding: 14px; background: white;
+            border: 2px dashed var(--border); border-radius: 12px;
+            font-size: 15px; color: var(--muted); cursor: pointer;
+            transition: all 0.2s; margin-bottom: 12px; font-family: inherit;
+        }
+        .reveal-btn:hover { border-color: var(--primary); color: var(--primary); background: #F5F3FF; }
+        .answer-reveal {
+            display: none; text-align: center; background: #F0FDF4;
+            border-radius: 12px; padding: 16px; margin-bottom: 12px;
+            border: 2px solid #A7F3D0; animation: popIn 0.2s ease;
+        }
+        @keyframes popIn { from { transform:scale(0.95); opacity:0; } to { transform:scale(1); opacity:1; } }
+        .answer-reveal.visible { display: block; }
+        .answer-label { font-size: 12px; color: #059669; margin-bottom: 6px; }
+        .answer-text  { font-size: 24px; font-weight: 700; color: #065F46; }
+        .answer-text.ltr { direction: ltr; }
+        .verdict-btns { display: none; gap: 10px; }
+        .verdict-btns.visible { display: flex; }
+        .verdict-btns button { flex: 1; padding: 15px; border-radius: 13px; border: none; font-size: 17px; font-weight: 700; cursor: pointer; transition: all 0.18s; font-family: inherit; }
+        .btn-knew { background: var(--success); color: white; }
+        .btn-knew:hover { background: #059669; transform: translateY(-2px); box-shadow: 0 4px 14px rgba(16,185,129,0.4); }
+        .btn-nope { background: var(--danger); color: white; }
+        .btn-nope:hover { background: #DC2626; transform: translateY(-2px); box-shadow: 0 4px 14px rgba(239,68,68,0.4); }
+        .test-results { display: none; text-align: center; padding: 20px 0; }
+        .test-results.visible { display: block; }
+        .result-emoji { font-size: 70px; margin-bottom: 14px; animation: bounce 0.5s ease; }
+        @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+        .result-title { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+        .result-pct   { font-size: 42px; font-weight: 800; color: var(--primary); margin-bottom: 6px; }
+        .result-sub   { color: var(--muted); margin-bottom: 26px; font-size: 14px; }
+        .result-row   { display: flex; justify-content: center; gap: 20px; margin-bottom: 28px; }
+        .result-box   { text-align: center; }
+        .result-num   { font-size: 38px; font-weight: 700; }
+        .result-num.g { color: var(--success); }
+        .result-num.r { color: var(--danger); }
+        .result-num.y { color: var(--warning); }
+        .result-lbl   { font-size: 12px; color: var(--muted); }
+        .result-actions { display: flex; flex-direction: column; gap: 10px; }
+
+        /* ── Sync Tab ── */
+        .sync-card {
+            background: white; border-radius: 16px; padding: 24px;
+            box-shadow: 0 2px 12px rgba(79,70,229,0.1); margin-top: 8px;
+        }
+        .sync-card h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+        .sync-desc { color: var(--muted); font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
+
+        .sync-badge {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 8px 16px; border-radius: 20px;
+            font-size: 14px; font-weight: 600; margin-bottom: 20px;
+        }
+        .sync-badge.connected { background: #D1FAE5; color: #065F46; }
+        .sync-badge.disconnected { background: #FEF3C7; color: #92400E; }
+
+        .sync-key-box {
+            background: #F5F3FF; border-radius: 10px; padding: 14px;
+            margin-bottom: 16px; border: 1px solid #DDD6FE;
+        }
+        .sync-key-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+        .sync-key-val {
+            font-family: monospace; font-size: 13px; color: #4338CA;
+            word-break: break-all; direction: ltr; text-align: left;
+            margin-bottom: 8px;
+        }
+
+        .steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+        .step {
+            display: flex; gap: 12px; align-items: flex-start;
+            background: #F9FAFB; border-radius: 10px; padding: 12px;
+        }
+        .step-num {
+            background: var(--primary); color: white;
+            width: 26px; height: 26px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700; flex-shrink: 0;
+        }
+        .step a { color: var(--primary); }
+        .step-text { font-size: 13px; line-height: 1.5; }
+        .step-text code {
+            background: #E0E7FF; color: #3730A3;
+            padding: 2px 6px; border-radius: 4px; font-size: 12px;
+        }
+
+        .config-textarea {
+            width: 100%; padding: 11px;
+            border: 2px solid var(--border); border-radius: 9px;
+            font-size: 12px; margin: 12px 0;
+            font-family: monospace; resize: vertical;
+            direction: ltr; text-align: left;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .config-textarea:focus { border-color: var(--primary); }
+
+        .phone-download-btn {
+            width: 100%; padding: 14px; margin-bottom: 10px;
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: white; border: none; border-radius: 12px;
+            font-size: 15px; font-weight: 700; cursor: pointer;
+            font-family: inherit; transition: all 0.18s;
+        }
+        .phone-download-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(16,185,129,0.4); }
+
+        .hint-box {
+            background: #EFF6FF; border-radius: 10px; padding: 12px 14px;
+            font-size: 13px; color: #1E40AF; border: 1px solid #BFDBFE;
+            margin-top: 14px; line-height: 1.6;
+        }
+
+        /* ── Toast ── */
+        .toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: #1F2937; color: white; padding: 11px 22px;
+            border-radius: 10px; font-size: 14px;
+            opacity: 0; transition: opacity 0.28s;
+            z-index: 9999; pointer-events: none;
+            max-width: 90%; text-align: center;
+        }
+        .toast.show { opacity: 1; }
+
+        @media (max-width: 420px) {
+            .form-row { flex-wrap: wrap; }
+            .form-row input { flex: 1 1 calc(50% - 4px); min-width: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📚 מאמן אוצר מילים</h1>
+    <p>תרגל אנגלית מהספרים שאתה קורא</p>
+</div>
+
+<div class="tabs">
+    <div class="tab active" onclick="switchTab('words')">📝 מילים</div>
+    <div class="tab" onclick="switchTab('flashcards')">🃏 כרטיסיות</div>
+    <div class="tab" onclick="switchTab('test')">🎯 מבחן</div>
+    <div class="tab" onclick="switchTab('sync')" id="sync-tab">🔄 סנכרון</div>
+</div>
+
+<div class="content">
+
+    <!-- ══════ WORDS ══════ -->
+    <div class="section active" id="section-words">
+        <div class="add-form">
+            <h2>➕ הוסף מילה חדשה</h2>
+            <div class="form-row">
+                <input type="text" id="input-en" class="ltr" placeholder="English word"
+                    onkeydown="handleAddKey(event,'input-he')" />
+                <input type="text" id="input-he" placeholder="תרגום בעברית"
+                    onkeydown="handleAddKey(event,null)" />
+                <button class="btn btn-primary" onclick="addWord()">הוסף</button>
+            </div>
+        </div>
+        <div class="stats-bar" id="stats-bar"></div>
+        <div class="word-list" id="word-list"></div>
+    </div>
+
+    <!-- ══════ FLASHCARDS ══════ -->
+    <div class="section" id="section-flashcards">
+        <div class="fc-container" id="fc-container"></div>
+    </div>
+
+    <!-- ══════ TEST ══════ -->
+    <div class="section" id="section-test">
+        <div id="test-setup">
+            <div class="test-setup">
+                <h2>🎯 מבחן</h2>
+                <p>בדוק כמה מהמילים אתה זוכר.<br>מילים שאתה מכיר יופיעו פחות ופחות.</p>
+                <div class="test-stat-row" id="test-stat-row"></div>
+                <button class="btn btn-primary" onclick="startTest()" style="width:100%;padding:15px;font-size:16px;">
+                    התחל מבחן 🚀
+                </button>
+            </div>
+        </div>
+        <div class="test-session" id="test-session">
+            <div class="progress-wrap">
+                <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+            </div>
+            <div class="progress-labels">
+                <span id="prog-label"></span>
+                <span id="score-label"></span>
+            </div>
+            <div class="question-card">
+                <div class="q-direction" id="q-direction"></div>
+                <div class="q-word" id="q-word"></div>
+            </div>
+            <button class="reveal-btn" id="reveal-btn" onclick="revealAnswer()">לחץ לחשיפת התשובה 👆</button>
+            <div class="answer-reveal" id="answer-reveal">
+                <div class="answer-label">✅ תשובה:</div>
+                <div class="answer-text" id="answer-text"></div>
+            </div>
+            <div class="verdict-btns" id="verdict-btns">
+                <button class="btn-nope" onclick="verdict(false)">✗ לא ידעתי</button>
+                <button class="btn-knew" onclick="verdict(true)">✓ ידעתי</button>
+            </div>
+        </div>
+        <div class="test-results" id="test-results">
+            <div class="result-emoji" id="res-emoji">🏆</div>
+            <div class="result-title" id="res-title"></div>
+            <div class="result-pct"   id="res-pct"></div>
+            <div class="result-sub"   id="res-sub"></div>
+            <div class="result-row">
+                <div class="result-box"><div class="result-num g" id="res-correct">0</div><div class="result-lbl">ידעתי</div></div>
+                <div class="result-box"><div class="result-num r" id="res-wrong">0</div><div class="result-lbl">לא ידעתי</div></div>
+                <div class="result-box"><div class="result-num y" id="res-mastered">0</div><div class="result-lbl">הושלמו</div></div>
+            </div>
+            <div class="result-actions">
+                <button class="btn btn-primary" onclick="resetToSetup()" style="padding:14px;font-size:15px;">מבחן נוסף 🔄</button>
+                <button class="btn-outline" onclick="switchTab('words')">חזור למילים 📝</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════ SYNC ══════ -->
+    <div class="section" id="section-sync">
+        <div id="sync-content"></div>
+    </div>
+
+</div><!-- /content -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  EMBEDDED CONFIG  (auto-filled when downloading phone version)
+// ══════════════════════════════════════════════════
+const EMBEDDED_CFG = {"apiKey":"AIzaSyBUq7RWeWPbEj7sAM1HqeWmOWh_do2Cti4","authDomain":"my-app-69318.firebaseapp.com","databaseURL":"https://my-app-69318-default-rtdb.firebaseio.com","projectId":"my-app-69318","storageBucket":"my-app-69318.firebasestorage.app","messagingSenderId":"272771623499","appId":"1:272771623499:web:13b4bc6434d8fc01fc3bce"};
+const EMBEDDED_KEY = 'mp3tdkcx9c1kfc';
+
+// ══════════════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════════════
+let words = [];
+
+function load() {
+    try { words = JSON.parse(localStorage.getItem('vocab_v2') || '[]'); }
+    catch(e) { words = []; }
+}
+
+function save() {
+    localStorage.setItem('vocab_v2', JSON.stringify(words));
+    if (fbRef) fbRef.set(words).catch(console.error);
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function mastered(w) { return w.score >= 5; }
+function tryParse(s) { try { return s ? JSON.parse(s) : null; } catch(e) { return null; } }
+
+// ══════════════════════════════════════════════════
+//  FIREBASE SYNC
+// ══════════════════════════════════════════════════
+let fbConfig = null;
+let fbKey    = null;
+let fbRef    = null;
+
+function loadSyncState() {
+    fbConfig = EMBEDDED_CFG || tryParse(localStorage.getItem('fb_cfg'));
+    fbKey    = EMBEDDED_KEY || localStorage.getItem('fb_key');
+    if (!fbKey) { fbKey = uid(); localStorage.setItem('fb_key', fbKey); }
+    if (fbConfig) initFirebase();
+}
+
+function initFirebase() {
+    const SDKS = [
+        'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
+        'https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js'
+    ];
+    let loaded = 0;
+    const onLoad = () => { if (++loaded === SDKS.length) connectFirebase(); };
+    SDKS.forEach(src => {
+        if (document.querySelector(`script[src="${src}"]`)) { onLoad(); return; }
+        const s = document.createElement('script');
+        s.src = src; s.onload = onLoad;
+        document.head.appendChild(s);
+    });
+}
+
+function connectFirebase() {
+    try {
+        if (typeof firebase === 'undefined') { setSyncStatus('🔴 שגיאת טעינה'); return; }
+        if (!firebase.apps.length) firebase.initializeApp(fbConfig);
+        const db = firebase.database();
+        fbRef = db.ref('vocab/' + fbKey);
+
+        setSyncStatus('🟡 מתחבר...');
+
+        fbRef.on('value', snap => {
+            const data = snap.val();
+            if (Array.isArray(data) && data.length > 0) {
+                words = data;
+                localStorage.setItem('vocab_v2', JSON.stringify(words));
+                renderWords();
+                setSyncStatus('🟢 מסונכרן');
+            } else if (data === null && words.length > 0) {
+                fbRef.set(words); // push local words to empty cloud
+            } else {
+                setSyncStatus('🟢 מחובר');
+            }
+            renderSyncTab();
+        }, err => {
+            setSyncStatus('🔴 שגיאת חיבור');
+        });
+
+    } catch(e) {
+        console.error(e);
+        setSyncStatus('🔴 שגיאת הגדרות');
+        renderSyncTab();
+    }
+}
+
+function setSyncStatus(msg) {
+    const el = document.getElementById('sync-status-badge');
+    if (el) el.textContent = msg;
+    const tab = document.getElementById('sync-tab');
+    if (tab) tab.textContent = fbRef ? '🔄✓ סנכרון' : '🔄 סנכרון';
+}
+
+function parseFirebaseConfig(str) {
+    str = str.trim();
+    // Try strict JSON first
+    try { return JSON.parse(str); } catch(e) {}
+    // Try as JS object literal (Firebase console gives unquoted keys)
+    try { return Function('return (' + str + ')')(); } catch(e) {}
+    return null;
+}
+
+function saveFirebaseConfig(cfgStr) {
+    const cfg = parseFirebaseConfig(cfgStr.trim());
+    if (!cfg || !cfg.apiKey || !cfg.databaseURL) {
+        toast('⚠️ קוד לא תקין — בדוק שהעתקת נכון'); return;
+    }
+    fbConfig = cfg;
+    localStorage.setItem('fb_cfg', JSON.stringify(cfg));
+    initFirebase();
+    toast('✅ מתחבר לסנכרון...');
+    renderSyncTab();
+}
+
+function disconnectSync() {
+    if (!confirm('לנתק את הסנכרון?')) return;
+    if (fbRef) { fbRef.off(); fbRef = null; }
+    fbConfig = null;
+    localStorage.removeItem('fb_cfg');
+    toast('🔌 סנכרון נותק');
+    const tab = document.getElementById('sync-tab');
+    if (tab) tab.textContent = '🔄 סנכרון';
+    renderSyncTab();
+}
+
+function downloadPhoneVersion() {
+    let html = document.documentElement.outerHTML;
+    html = html.replace(
+        'const EMBEDDED_CFG = null;',
+        'const EMBEDDED_CFG = ' + JSON.stringify(fbConfig) + ';'
+    );
+    html = html.replace(
+        'const EMBEDDED_KEY = null;',
+        "const EMBEDDED_KEY = '" + fbKey + "';"
+    );
+    // Fix relative resources to absolute (none in this case)
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = 'vocabulary-phone.html';
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('📱 הורד! שלח לטלפון דרך WhatsApp');
+}
+
+function copyKey() {
+    navigator.clipboard.writeText(fbKey)
+        .then(() => toast('✅ מפתח הועתק!'))
+        .catch(() => toast('לא ניתן להעתיק — העתק ידנית'));
+}
+
+function renderSyncTab() {
+    const el = document.getElementById('sync-content');
+    if (!el) return;
+
+    if (fbConfig) {
+        // ── Connected ──
+        el.innerHTML = `
+        <div class="sync-card">
+            <h2>🔄 סנכרון בין מכשירים</h2>
+            <div class="sync-badge connected" id="sync-status-badge">🟡 מתחבר...</div>
+
+            <div class="sync-key-box">
+                <div class="sync-key-label">🔑 מפתח הסנכרון האישי שלך</div>
+                <div class="sync-key-val">${fbKey}</div>
+                <button class="btn btn-primary" onclick="copyKey()" style="font-size:13px;padding:7px 14px;">העתק מפתח</button>
+            </div>
+
+            <button class="phone-download-btn" onclick="downloadPhoneVersion()">
+                📱 הורד גרסה לטלפון
+            </button>
+
+            <div class="hint-box">
+                <b>איך לקבל את האפליקציה בטלפון:</b><br>
+                1. לחץ על "הורד גרסה לטלפון" ↑<br>
+                2. שלח את הקובץ <b>vocabulary-phone.html</b> לעצמך דרך WhatsApp<br>
+                3. פתח בטלפון עם Chrome → מילים יסונכרנו אוטומטית ✓
+            </div>
+
+            <button class="btn-outline" onclick="disconnectSync()" style="width:100%;margin-top:14px;">
+                🔌 נתק סנכרון
+            </button>
+        </div>`;
+
+        // Trigger status update after render
+        if (fbRef) setSyncStatus('🟢 מסונכרן');
+
+    } else {
+        // ── Setup wizard ──
+        el.innerHTML = `
+        <div class="sync-card">
+            <h2>🔄 הגדר סנכרון לטלפון</h2>
+            <p class="sync-desc">
+                הגדרה חד-פעמית של כ-5 דקות. אחרי זה המילים יסונכרנו בין המחשב לטלפון בזמן אמת!
+            </p>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-num">1</div>
+                    <div class="step-text">
+                        עבור ל-<a href="https://console.firebase.google.com" target="_blank"><b>console.firebase.google.com</b></a> (חשבון Google נדרש)
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">2</div>
+                    <div class="step-text">
+                        לחץ <code>Add project</code> → תן שם לפרוייקט (לדוגמה <code>vocabulary-app</code>) → <code>Continue</code> → <code>Create project</code>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">3</div>
+                    <div class="step-text">
+                        בתפריט הצדדי: <code>Build</code> → <code>Realtime Database</code> → <code>Create database</code> → בחר אזור → <code>Start in test mode</code> → <code>Enable</code>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">4</div>
+                    <div class="step-text">
+                        לחץ על ⚙️ ליד שם הפרוייקט → <code>Project settings</code> → גלול למטה → <code>Your apps</code> → לחץ <code>&lt;/&gt;</code> (Web) → תן שם → <code>Register app</code>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">5</div>
+                    <div class="step-text">
+                        רואים קוד JavaScript עם <code>firebaseConfig = { ... }</code> — העתק רק את הסוגריים המסולסלים <b>{ ... }</b> והדבק כאן:
+                    </div>
+                </div>
+            </div>
+
+            <textarea class="config-textarea" id="fb-config-input" rows="7"
+                placeholder='{ "apiKey": "AIza...", "authDomain": "...", "databaseURL": "https://....firebaseio.com", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..." }'
+            ></textarea>
+
+            <button class="btn btn-primary" onclick="trySetupFirebase()" style="width:100%;padding:13px;font-size:15px;">
+                ✅ חבר סנכרון
+            </button>
+        </div>`;
+    }
+}
+
+function trySetupFirebase() {
+    const val = document.getElementById('fb-config-input')?.value || '';
+    saveFirebaseConfig(val);
+}
+
+// ══════════════════════════════════════════════════
+//  WORD OPERATIONS
+// ══════════════════════════════════════════════════
+function handleAddKey(e, nextId) {
+    if (e.key === 'Tab' && nextId) { e.preventDefault(); document.getElementById(nextId).focus(); }
+    else if (e.key === 'Enter') addWord();
+}
+
+function addWord() {
+    const enEl = document.getElementById('input-en');
+    const heEl = document.getElementById('input-he');
+    const en = enEl.value.trim(), he = heEl.value.trim();
+    if (!en || !he) { toast('הזן גם מילה באנגלית וגם תרגום'); return; }
+    if (words.some(w => w.en.toLowerCase() === en.toLowerCase())) { toast('המילה כבר קיימת ✋'); enEl.focus(); return; }
+    words.unshift({ id: uid(), en, he, score: 0, reviews: 0, added: Date.now() });
+    save(); enEl.value = ''; heEl.value = ''; enEl.focus();
+    renderWords(); toast('✅ "' + en + '" נוסף!');
+}
+
+function deleteWord(id) {
+    if (!confirm('למחוק את המילה?')) return;
+    words = words.filter(w => w.id !== id);
+    save(); renderWords(); toast('מילה נמחקה');
+}
+
+// ══════════════════════════════════════════════════
+//  RENDER WORDS
+// ══════════════════════════════════════════════════
+function renderWords() {
+    const total = words.length, mastCnt = words.filter(mastered).length;
+    document.getElementById('stats-bar').innerHTML = `
+        <div class="stat-chip">סה"כ: <b>${total}</b></div>
+        <div class="stat-chip">ללמידה: <b>${total - mastCnt}</b></div>
+        <div class="stat-chip" style="color:#065F46">✓ הושלמו: <b>${mastCnt}</b></div>
+    `;
+    const list = document.getElementById('word-list');
+    if (!total) {
+        list.innerHTML = `<div class="empty-state"><div class="icon">📖</div><p>עדיין אין מילים.<br>הוסף את המילה הראשונה מהספר שלך!</p></div>`;
+        return;
+    }
+    const sorted = [...words].sort((a,b) => {
+        if (mastered(a) !== mastered(b)) return mastered(a) ? 1 : -1;
+        return a.score - b.score;
+    });
+    list.innerHTML = sorted.map(w => {
+        const cls  = mastered(w) ? 'mastered' : ['','s1','s2','s3','s4'][Math.min(w.score,4)];
+        const pill = mastered(w)
+            ? `<span class="score-pill done">✓ שלמתי</span>`
+            : w.score === 0 ? `<span class="score-pill new">חדש</span>`
+            : `<span class="score-pill">${w.score}/5</span>`;
+        return `
+        <div class="word-item ${cls}">
+            <div class="word-texts">
+                <div class="word-en">${esc(w.en)}</div>
+                <div class="word-he">${esc(w.he)}</div>
+            </div>
+            <div class="word-meta">
+                ${pill}
+                <button class="btn btn-ghost" onclick="deleteWord('${w.id}')" title="מחק">✕</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  FLASHCARDS
+// ══════════════════════════════════════════════════
+const FC_SESSION_SIZE = 20;
+let fc = { idx: 0, list: [], mode: 'all', flipped: false };
+let fcAutoTimer = null;
+let fcCountdownTimer = null;
+
+function buildFCSession() {
+    const pool = fc.mode === 'learning' ? words.filter(w => !mastered(w)) : [...words];
+    // Shuffle
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    fc.list = pool.slice(0, FC_SESSION_SIZE);
+    fc.idx = 0;
+    fc.flipped = false;
+}
+
+function renderFC() {
+    cancelAutoAdvance();
+    const container = document.getElementById('fc-container');
+    const pool = fc.mode === 'learning' ? words.filter(w => !mastered(w)) : [...words];
+
+    if (!pool.length) {
+        container.innerHTML = `<div class="empty-state" style="padding:60px 20px"><div class="icon">${fc.mode==='learning'?'🎉':'📖'}</div><p>${fc.mode==='learning'?'כל המילים הושלמו!':'אין מילים.'}</p></div>`;
+        return;
+    }
+
+    // Session end
+    if (fc.idx >= fc.list.length && fc.list.length > 0) {
+        container.innerHTML = `
+            <div class="fc-mode-toggle">
+                <button class="mode-btn ${fc.mode==='all'?'active':''}" onclick="setFCMode('all')">כל המילים</button>
+                <button class="mode-btn ${fc.mode==='learning'?'active':''}" onclick="setFCMode('learning')">ללמידה</button>
+            </div>
+            <div class="fc-session-end">
+                <div class="icon">🎉</div>
+                <h2>סיימת את הסשן!</h2>
+                <p>עברת על ${fc.list.length} מילים</p>
+                <button class="btn btn-primary" onclick="startNewFCSession()" style="width:100%;padding:13px;font-size:15px;margin-bottom:10px;">
+                    סשן חדש 🔄
+                </button>
+                <button class="btn-outline" onclick="switchTab('test')" style="width:100%;">
+                    עבור למבחן 🎯
+                </button>
+            </div>`;
+        return;
+    }
+
+    if (!fc.list.length) buildFCSession();
+    if (fc.idx >= fc.list.length) fc.idx = 0;
+    const w = fc.list[fc.idx];
+
+    container.innerHTML = `
+        <div class="fc-mode-toggle">
+            <button class="mode-btn ${fc.mode==='all'?'active':''}" onclick="setFCMode('all')">כל המילים</button>
+            <button class="mode-btn ${fc.mode==='learning'?'active':''}" onclick="setFCMode('learning')">ללמידה</button>
+        </div>
+        <div class="card-counter">${fc.idx+1} / ${fc.list.length}</div>
+        <div class="flip-card ${fc.flipped?'flipped':''}" id="flip-card" onclick="flipCard()">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <div class="card-label">🇬🇧 English</div>
+                    <div class="card-word" style="direction:ltr">${esc(w.en)}</div>
+                    <div class="card-hint">לחץ לתרגום ↓</div>
+                </div>
+                <div class="flip-card-back">
+                    <div class="card-label">🇮🇱 עברית</div>
+                    <div class="card-word">${esc(w.he)}</div>
+                    <div class="card-hint">ממתין לכרטיסייה הבאה...</div>
+                </div>
+            </div>
+        </div>
+        <div class="fc-countdown-wrap" id="fc-countdown-wrap">
+            <div class="fc-countdown-bar" id="fc-countdown-bar"></div>
+        </div>
+        <div class="card-nav">
+            <button class="btn-nav" onclick="fcManualPrev()" ${fc.idx===0?'disabled':''}>→</button>
+            <button class="btn-nav" onclick="fcManualNext()">←</button>
+        </div>
+        <div class="fc-keyboard-hint">⌨️ רווח = הפוך &nbsp;|&nbsp; ← = הבא &nbsp;|&nbsp; → = הקודם</div>
+    `;
+}
+
+function flipCard() {
+    if (fc.flipped) return; // already flipped — click does nothing (timer handles it)
+    fc.flipped = true;
+    const c = document.getElementById('flip-card');
+    if (c) c.classList.add('flipped');
+    startAutoAdvance();
+}
+
+function startAutoAdvance() {
+    cancelAutoAdvance();
+    const wrap = document.getElementById('fc-countdown-wrap');
+    const bar  = document.getElementById('fc-countdown-bar');
+    if (!wrap || !bar) return;
+
+    wrap.classList.add('visible');
+    bar.style.transition = 'none';
+    bar.style.width = '100%';
+
+    // Trigger reflow so transition fires
+    bar.getBoundingClientRect();
+    bar.style.transition = 'width 3s linear';
+    bar.style.width = '0%';
+
+    fcAutoTimer = setTimeout(() => {
+        fcMove(1);
+    }, 3000);
+}
+
+function cancelAutoAdvance() {
+    clearTimeout(fcAutoTimer);
+    clearTimeout(fcCountdownTimer);
+    fcAutoTimer = null;
+    const wrap = document.getElementById('fc-countdown-wrap');
+    if (wrap) wrap.classList.remove('visible');
+}
+
+function fcMove(dir) {
+    cancelAutoAdvance();
+    fc.idx = fc.idx + dir;
+    if (fc.idx < 0) fc.idx = 0;
+    fc.flipped = false;
+    renderFC();
+}
+
+function fcManualNext() { fcMove(1); }
+function fcManualPrev() { if (fc.idx > 0) fcMove(-1); }
+
+function setFCMode(m) {
+    cancelAutoAdvance();
+    fc.mode = m; fc.idx = 0; fc.flipped = false;
+    buildFCSession();
+    renderFC();
+}
+
+function startNewFCSession() {
+    buildFCSession();
+    renderFC();
+}
+
+// ══════════════════════════════════════════════════
+//  TEST
+// ══════════════════════════════════════════════════
+let test = { queue:[], idx:0, correct:0, wrong:0, newMastered:0 };
+
+function renderTestSetup() {
+    const total=words.length, mast=words.filter(mastered).length;
+    document.getElementById('test-stat-row').innerHTML = `
+        <div class="test-stat"><div class="test-stat-num">${total}</div><div class="test-stat-label">סה"כ</div></div>
+        <div class="test-stat"><div class="test-stat-num orange">${total-mast}</div><div class="test-stat-label">ללמידה</div></div>
+        <div class="test-stat"><div class="test-stat-num green">${mast}</div><div class="test-stat-label">הושלמו</div></div>
+    `;
+}
+
+function startTest() {
+    if (!words.length) { toast('אין מילים!'); return; }
+    const learning = words.filter(w => !mastered(w));
+    const mastWords = words.filter(mastered).filter(() => Math.random() < 0.2);
+    let pool = [...learning, ...mastWords];
+    if (!pool.length) pool = [...words];
+    pool.sort((a,b) => (a.score-b.score)+(Math.random()-0.5)*1.5);
+    pool = pool.slice(0, Math.min(pool.length,20));
+    test.queue = pool.map(w => ({...w, showEn: Math.random()>0.5}));
+    test.idx=0; test.correct=0; test.wrong=0; test.newMastered=0;
+    document.getElementById('test-setup').style.display='none';
+    document.getElementById('test-results').classList.remove('visible');
+    document.getElementById('test-session').classList.add('active');
+    showQ();
+}
+
+function showQ() {
+    if (test.idx >= test.queue.length) { showResults(); return; }
+    const q = test.queue[test.idx];
+    const pct = (test.idx/test.queue.length)*100;
+    document.getElementById('progress-fill').style.width = pct+'%';
+    document.getElementById('prog-label').textContent  = (test.idx+1)+' / '+test.queue.length;
+    document.getElementById('score-label').textContent = '✓ '+test.correct+'  ✗ '+test.wrong;
+    document.getElementById('answer-reveal').classList.remove('visible');
+    document.getElementById('verdict-btns').classList.remove('visible');
+    document.getElementById('reveal-btn').style.display='block';
+    const qw=document.getElementById('q-word'), at=document.getElementById('answer-text');
+    if (q.showEn) {
+        document.getElementById('q-direction').textContent='🇬🇧 מה התרגום לעברית?';
+        qw.textContent=q.en; qw.className='q-word ltr';
+        at.textContent=q.he; at.className='answer-text';
+    } else {
+        document.getElementById('q-direction').textContent='🇮🇱 מה התרגום לאנגלית?';
+        qw.textContent=q.he; qw.className='q-word';
+        at.textContent=q.en; at.className='answer-text ltr';
+    }
+}
+
+function revealAnswer() {
+    document.getElementById('reveal-btn').style.display='none';
+    document.getElementById('answer-reveal').classList.add('visible');
+    document.getElementById('verdict-btns').classList.add('visible');
+}
+
+function verdict(knew) {
+    const q = test.queue[test.idx];
+    const orig = words.find(w => w.id===q.id);
+    if (orig) {
+        orig.reviews++;
+        if (knew) { const was=mastered(orig); orig.score=Math.min(orig.score+1,10); if(!was&&mastered(orig)) test.newMastered++; }
+        else orig.score=Math.max(0,orig.score-1);
+        save();
+    }
+    if (knew) test.correct++; else test.wrong++;
+    test.idx++; showQ();
+}
+
+function showResults() {
+    document.getElementById('test-session').classList.remove('active');
+    document.getElementById('test-results').classList.add('visible');
+    const total=test.correct+test.wrong, pct=total?Math.round(test.correct/total*100):0;
+    let emoji,title,sub;
+    if(pct>=90){emoji='🌟';title='מצוין!';sub='אתה ממש שולט במילים האלה!';}
+    else if(pct>=75){emoji='🏆';title='כל הכבוד!';sub='עוד קצת ואתה מושלם';}
+    else if(pct>=55){emoji='👍';title='טוב, ממשיכים!';sub='הולך ומשתפר!';}
+    else{emoji='💪';title='תמשיך להתאמן!';sub='תרגול קבוע עושה את ההבדל';}
+    document.getElementById('res-emoji').textContent=emoji;
+    document.getElementById('res-title').textContent=title;
+    document.getElementById('res-pct').textContent=pct+'%';
+    document.getElementById('res-sub').textContent=sub;
+    document.getElementById('res-correct').textContent=test.correct;
+    document.getElementById('res-wrong').textContent=test.wrong;
+    document.getElementById('res-mastered').textContent=test.newMastered;
+    renderWords();
+}
+
+function resetToSetup() {
+    document.getElementById('test-results').classList.remove('visible');
+    document.getElementById('test-setup').style.display='block';
+    renderTestSetup();
+}
+
+// ══════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════
+function switchTab(name) {
+    const names = ['words','flashcards','test','sync'];
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', names[i]===name));
+    document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id==='section-'+name));
+    if (name==='flashcards') { fc.idx=0; fc.flipped=false; renderFC(); }
+    if (name==='test') { resetToSetup(); renderTestSetup(); }
+    if (name==='sync') renderSyncTab();
+}
+
+// ══════════════════════════════════════════════════
+//  KEYBOARD
+// ══════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+    const active = document.querySelector('.section.active')?.id;
+    if (active==='section-flashcards') {
+        if(e.key===' '){e.preventDefault();flipCard();}
+        if(e.key==='ArrowLeft'){e.preventDefault();fcManualNext();}
+        if(e.key==='ArrowRight'){e.preventDefault();fcManualPrev();}
+    }
+    if (active==='section-test') {
+        const revealed = document.getElementById('answer-reveal').classList.contains('visible');
+        if(e.key===' '&&!revealed){e.preventDefault();revealAnswer();}
+        if(revealed){
+            if(e.key==='ArrowRight'||e.key==='y') verdict(true);
+            if(e.key==='ArrowLeft' ||e.key==='n') verdict(false);
+        }
+    }
+});
+
+// ══════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════
+let toastTmr;
+function toast(msg) {
+    const el=document.getElementById('toast');
+    el.textContent=msg; el.classList.add('show');
+    clearTimeout(toastTmr);
+    toastTmr=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+// ══════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════
+function esc(s) { const d=document.createElement('div'); d.appendChild(document.createTextNode(s)); return d.innerHTML; }
+
+// ══════════════════════════════════════════════════
+//  PRESET WORDS  (added once on first open)
+// ══════════════════════════════════════════════════
+const PRESET_WORDS = [
+  ['Likely','סביר'],['Implementation','ליישם'],['Intention','תוצאות'],
+  ['Instead','במקום זאת'],['Vague','מעורפל'],['Urge','דחף'],
+  ['Approach','גישה'],['Path','נתיב'],['Reward','גמול'],
+  ['Overhaul','לשפץ'],['Spare','נוסף'],['Pattern','דפוס'],
+  ['Current','קיים'],['Take advantage','לנצל'],['Particular','מסוים'],
+  ['Occupied','תפוס'],['Layer','שכבה'],['Column','עמודה'],
+  ['Pick up','לאסוף'],['Shape','עיצוב'],['Certain','מסוים'],
+  ['Rarely','לעיתים רחוקות'],['Scarce','נדיר'],['Crave','להשתוקק'],
+  ['Tend','נוטה'],['Enable','לאפשר'],['Deliver','לספק'],
+  ['Exaggerated','מוגזם'],['Guide','מדריך'],['Opportunity','הזדמנות'],
+  ['Increase','להגדיל'],['Inspire','לעורר השראה'],['Bother','להטריד'],
+  ['Guess','לנחש'],['Odd','סיכוי'],['Occur','יקרה'],
+  ['Entice','מפתה'],['Track','לעקוב'],['Importance','חשיבות'],
+  ['Pleasurable','נעים'],['Grins','חיוכים'],['Pleasure','הנאה'],
+  ['Engine','מנוע'],['Perhaps','אולי'],['Apply','יישום'],
+  ['Culture','תרבות'],['Fulfillment','הגשמה'],['Sweep','לסחוף'],
+  ['Expectations','ציפיות'],['Belong','שייך'],['Fit in','להשתלב'],
+  ['Peers','עמיתים'],['Scripted','מתוסרט'],['Immediately','מיד'],
+  ['Assumed','הניחו'],['Evidence','עדויות'],['Handful','קומץ'],
+  ['Quality','איכות'],['Length','משך'],['Eliminate','לחסל'],
+  ['Obtain','להשיג'],['Reduce','להפחית'],['Remain','להישאר'],
+  ['Predict','לחזות'],['Associate','קשור'],['Get bogged','להתקע'],
+  ['Substantial','מהותי'],['Spread','התפשטות'],['Conserve','לשמר'],
+  ['Effort','מאמץ'],['Perform','לבצע'],['Obstacle','מכשול'],
+  ['Prime','הכנה'],['Invert','להפוך'],['Interruption','הפרעה'],
+];
+
+const PRESET_WORDS_B2 = [
+  ['Abnormal','לא נורמלי'],['Abolish','לבטל'],['Above','מעל'],['Absolute','מוחלט, מושלם'],
+  ['Absolutely','באופן מוחלט'],['Absorb','לקלוט, לספוג'],['Absorbent','בעל כושר ספיגה'],
+  ['Absorption','ספיגה'],['Abundant','בשפע'],['Abuse','לנצל, להשתמש לרעה'],
+  ['Accelerate','להאיץ'],['Accept','לקבל, להסכים'],['Acceptable','מקובל'],
+  ['Acceptance','קבלה'],['Access','גישה, כניסה'],['Accessibility','נגישות'],
+  ['Accessible','נגיש'],['Accessory','אביזר, שותף'],['Accompany','להתלוות, ללוות'],
+  ['Accomplish','לבצע, להשיג'],['Accomplished','מוכשר, בעל הישגים'],
+  ['Accomplishment','הישג, השלמה'],['According to','על פי'],['Accordingly','בהתאם לכך'],
+  ['Account','חשבון בנק, דין וחשבון'],['Account for','להסביר'],['Accountable','אחראי'],
+  ['Accumulate','להצטבר, לצבור'],['Accumulation','הצטברות'],['Accumulative','מצטבר'],
+  ['Accurate','מדויק, דייקן'],['Accurately','בדייקנות'],['Achievable','ניתן להשגה'],
+  ['Achieve','להשיג, להשלים'],['Achievement','הישג'],['Acquire','לרכוש, להשיג'],
+  ['Actual','עובדתי, אמיתי, ממשי'],['Acute','רציני, חמור, קריטי'],
+  ['Adapt','להתאים, לסגל'],['Adaptable','שאפשר להתאימו'],['Adaptation','הסתגלות, התאמה'],
+  ['Address','כתובת'],['Adhere to','לדבוק ב'],['Adherence','דבקות, הידבקות'],
+  ['Adjust','לכוון, להסתגל'],['Administer','לנהל'],['Administration','ניהול, מנהל'],
+  ['Administrative','ניהולי'],['Administrator','מנהל'],['Admit','להודות'],
+  ['Admit into','להכניס'],['Admittance','הודאה, הכנסה'],['Admittedly','מוסכם, לכל הדעות'],
+  ['Adolescence','נעורים, גיל ההתבגרות'],['Adopt','לאמץ'],
+  ['Advance','התקדמות, להתקדם'],['Advantage','יתרון'],['Advantageous','מועיל'],
+  ['Adversary','יריב'],['Advertise','לפרסם'],['Advertisement','פרסומת, פרסום'],
+  ['Advice','עצה'],['Advocate','לסנגר, לדגול'],['Affect','להשפיע'],
+  ['Affection','חיבה'],['Afflict','לייסר'],['Afford','להרשות לעצמך'],
+  ['Against','נגד'],['Age','גיל'],['Agenda','סדר יום'],['Aggression','תוקפנות'],
+  ['Aggressive','תוקפני, אגרסיבי'],['Agree','להסכים'],['Agriculture','חקלאות'],
+  ['Aim','מטרה, לכוון'],['Air','אוויר'],['Airplane','מטוס'],['Airport','שדה תעופה'],
+  ['Alert','ערני, להתריע'],['Alertness','עירנות, דריכות'],['Alien','חוצן'],
+  ['Allegedly','לכאורה'],['Allow','להרשות'],['Allow for','להביא בחשבון'],
+  ['Allowable','מותר'],['Allowance','דמי כיס, קצבה'],['Ally','בעל ברית'],
+  ['Also','גם'],['Alternate','חלופי, לסירוגין'],['Although','אף על פי כן'],
+  ['Ambiguity','דו משמעות, עמימות'],['Ambiguous','עמום, דו משמעי'],
+  ['Ambition','שאיפה, שאפתנות'],['Ambitious','שאפתן'],['Ambivalence','רגשות סותרים'],
+  ['Ambivalent','בעל משמעויות סותרות'],['Amiss','לא כשורה'],['Ammunition','תחמושת'],
+  ['Among','בקרב, בין'],['Amount','סכום, להסתכם'],['Ancestor','אב קדמון'],
+  ['Ancient','עתיק'],['Annex','לספח, אגף'],['Annoy','להרגיז'],
+  ['Anxiety','חרדה'],['Anxious','חרד, מודאג'],['Apartment','דירה'],
+  ['Appear','להיראות, להופיע'],['Applaud','למחוא כף'],['Apposite','מתאים מאוד, הולם'],
+  ['Appreciate','להעריך'],['Appropriate','נאות, מתאים'],['Appropriately','באופן הולם'],
+  ['Approval','אישור, הסכמה'],['Approve','להסכים, לאשר'],
+  ['Background','רקע'],['Balance','איזון, לאזן'],['Bamboozle','לבלבל, לרמות'],
+  ['Ban','להחרים, לאסור'],['Band','להקה'],['Barefoot','יחף'],['Barely','בקושי'],
+  ['Barracks','מגורי חיילים'],['Barrier','מחסום'],['Base','בסיס, שפל'],
+  ['Base on','לבסס על'],['Basin','גיגית, קערה'],['Bathroom','חדר אמבטיה'],
+  ['Be aware of','להיות מודע'],['Bedroom','חדר שינה'],['Beforehand','מראש'],
+  ['Begin','להתחיל'],['Behavior','התנהגות'],['Bend','לעקם'],['Beneath','מתחת'],
+  ['Benefit','תועלת, הטבה'],['Besides','חוץ מזה, בנוסף על'],['Betray','לבגוד'],
+  ['Betrayal','בגידה'],['Between','בין'],['Bitter','מר, מכאיב'],['Bizarre','מוזר'],
+  ['Blasphemy','חילול השם'],['Bleed','לדמם'],['Bloom','לפרוח, ללבלב'],
+  ['Borrow','לשאול, ללוות'],['Bothersome','מטריד, מרגיז'],['Bottle','בקבוק'],
+  ['Bottomless','ללא תחתית'],['Branch','ענף'],['Brave','אמיץ'],['Bread','לחם'],
+  ['Breadth','רוחב'],['Breakdown','התמוטטות'],['Breakfast','ארוחת בוקר'],
+  ['Break-through','פריצת דרך'],['Breath','נשימה, לנשום'],['Bride','כלה'],
+  ['Bridle','רסן, לרסן'],['Bright','מבריק, חכם, מאיר'],['Bring','להביא'],
+  ['Broad','רחב, עצום'],['Broadcast','לשדר'],['Broaden','להרחיב'],['Brother','אח'],
+  ['Brutality','אכזריות'],['Brute','בהמה, פראי'],['Brutish','בהמי, אכזרי'],
+  ['Budget','תקציב, לתקצב'],['Buffoon','ליצן'],['Build','לבנות'],['Building','בניין'],
+  ['Birch','עץ ליבנה'],['Burden','עול'],['Burn','לשרוף'],['Bus stop','תחנת אוטובוס'],
+  ['Bush','שיח'],['Business','עסקים'],['Busy','עסוק'],['Butter','חמאה'],
+  ['Button','כפתור'],['Buttress','משען, לחזק'],['Buy','לקנות'],
+  ['By all means','בהחלט'],['By no means','בשום אופן לא'],['Bypass','לעקוף, מעקף'],
+  ['Calculate','לחשב, לתכנן'],['Calm','רוגע, להרגע'],['Camouflage','הסוואה'],
+  ['Candid','כן, גלוי לב'],['Candidly','בכנות'],['Candle','נר'],
+  ['Capable','מסוגל, מוכשר'],['Capital','עיר בירה, הון'],['Carcass','פגר'],
+  ['Care','אכפתיות, דאגה'],['Carpet','שטיח'],['Casual','מקרי, לא רשמי'],
+  ['Catastrophe','אסון'],['Catastrophic','הרה אסון'],['Caused by','נגרם על ידי'],
+  ['Cease','לחדול, להפסיק'],['Ceaseless','ללא הפסק'],['Cede','לוותר על'],
+  ['Century','מאה'],['Ceremony','טקס'],['Certain','בטוח, ודאי, מסויים'],
+  ['Certainly','ללא ספק'],['Certainty','ודאות'],['Certify','לאשר'],
+  ['Chain','שרשרת'],['Challenge','אתגר, לאתגר'],['Change','שינוי, לשנות'],
+  ['Chaos','תוהו ובוהו'],['Chaotic','פרוע, של תוהו ובוהו'],
+  ['Character','אופי, אישיות, דמות'],['Characteristic','אופייני, תכונה'],
+  ['Charity','צדקה'],['Chauffeur','נהג'],['Cheap','זול'],['Cheese','גבינה'],
+  ['Cherish','לטפח, להוקיר'],['Chicken','עוף'],['Chiefly','בעיקר'],
+  ['Child','ילד/ה'],['Choose','לבחור'],['Cite','לצטט'],
+  ['Civilization','תרבות'],['Civilize','לתרבת'],['Claim','לטעון, טענה'],
+  ['Clarification','הבהרה, טיהור'],['Clarify','להבהיר, לטהר'],['Classify','לסווג'],
+  ['Clean','נקי'],['Clear','בהיר, לסלק, לפנות'],['Clever','פיקח'],
+  ['Climate','אקלים'],['Clock','שעון'],['Cloud','ענן'],['Coin','מטבע'],
+  ['Collaborate','לשתף פעולה'],['Collaboration','שיתוף פעולה'],
+  ['Collapse','להתמוטט, התמוטטות'],['Collect','לאסוף'],['Come','לבוא'],
+  ['Commence','להתחיל'],['Commensurate','תואם'],['Commerce','מסחר'],
+  ['Commercial','מסחרי, פרסומת'],['Commiserate','להשתתף בצער'],['Common','נפוץ'],
+  ['Communicate','לתקשר'],['Communication','תקשורת'],['Communicative','מוכן לתקשר'],
+  ['Commute','להחליף, נסיעה יומית'],['Company','חברה, פלוגה'],
+  ['Comparable','ניתן להשוואה'],['Comparative','יחסי, השוואתי'],
+  ['Compare','להשוות'],['Comparison','השוואה'],['Compatible','מתאים, תואם'],
+  ['Compete','להתחרות'],['Competition','תחרות'],['Competitive','תחרותי'],
+  ['Complain','להתלונן'],['Complaisance','אדיבות, נכונות לרצות אחרים'],
+  ['Completely','לחלוטין'],['Complex','מורכב'],['Complexity','מורכבות'],
+  ['Component','מרכיב, רכיב'],['Compose','להרכיב, להלחין'],['Composite','מורכב'],
+  ['Composition','הרכב, חיבור'],['Compulsion','כפייה'],['Compulsive','כפייתי'],
+  ['Compulsory','חובה'],['Conceive','לחשוב על, להרות'],['Concentrate','להתרכז'],
+  ['Concern','דאגה, עניין'],['Conclude','לסיים, להסיק'],['Conclusion','סיום, מסקנה'],
+  ['Conclusive','מכריע'],['Concurred with','להתאים, להתרחש בו זמנית'],
+  ['Condemn','להרשיע, לגנות'],['Conduct','התנהגות, לנהל'],
+  ['Confess','להודות, להתוודות'],['Confidence','אמון, סוד'],['Confident','בטוח'],
+  ['Confidential','סודי, חשאי'],['Confine','להגביל'],['Confines','גבולות'],
+  ['Conflict','ניגוד, סכסוך'],['Confront','לעמת'],['Confrontation','עימות'],
+  ['Conquer','לכבוש'],['Conquest','כיבוש, ניצחון'],['Conscience','מצפון'],
+  ['Conscientious','מודרך על ידי מצפונו'],['Conscious','בעל הכרה'],
+  ['Consciously','במודע'],['Consciousness','הכרה, מודעות'],['Consequence','תוצאה'],
+  ['Consequent','בא כתוצאה'],['Consequential','חשוב, מכריע'],['Consequently','כתוצאה מכך'],
+  ['Consider','לשקול, לחשוב על'],['Considerable','ניכר, חשוב'],['Considerate','מתחשב'],
+  ['Consideration','התחשבות, עיון'],['Consist','מורכב מ'],['Consistency','עקביות'],
+  ['Consistent','עקבי'],['Conspicuous','בולט'],['Constant','קבוע, תמידי'],
+  ['Consternation','תדהמה, פחד'],['Constituent','מכונן, מרכיב'],
+  ['Constitute','לכונן, להרכיב'],['Constitution','הרכב, חוקה'],['Consult','להתייעץ'],
+  ['Consume','לצרוך, לכלות'],['Consumer','צרכן'],['Contemporary','עכשווי, בן זמננו'],
+  ['Content','תוכן, שביעות רצון'],['Contention','מחלוקת'],['Contentious','מעורר מחלוקת'],
+  ['Continent','יבשת'],['Continue','להמשיך'],['Contract','חוזה, להתחייב, לכווץ'],
+  ['Contradict','לסתור'],['Contradiction','סתירה'],['Contrary','מנוגד, הפוך'],
+  ['Contrast','ניגוד, להנגיד'],['Contribute','לתרום'],['Contribution','תרומה'],
+  ['Contributory','תורם, מסייע'],['Convalesce','להחלים'],['Convalescence','החלמה'],
+  ['Conversation','שיחה'],['Converse','לשוחח, ההיפך'],['Conversion','המרה, חזרה בתשובה'],
+  ['Convict','אסיר, להרשיע'],['Conviction','הרשעה, שכנוע עצמי'],['Convince','לשכנע'],
+  ['Cooperate','לשתף פעולה'],['Coordination','תיאום'],['Copy','להעתיק, עותק'],
+  ['Corner','פינה'],['Corollary','תוספת, תולדה'],['Correspond','להיות תואם, להתכתב'],
+  ['Correspondence','התאמה, התכתבות'],['Corresponding','תואם'],['Corruption','שחיתות'],
+  ['Cost','לעלות, עלות'],['Cough','להשתעל'],['Country','מדינה'],
+  ['Course','מסלול, דרך'],['Creature','יצור'],['Creed','עיקרי אמונה'],
+  ['Creep','להתגנב, לזחול'],['Crisis','משבר'],['Critic','מבקר'],
+  ['Critical','מכריע, ביקורתי'],['Criticism','ביקורת'],['Criticize','לבקר'],
+  ['Critique','מאמר ביקורת'],['Crop','יבול'],['Crowd','קהל, המון'],
+  ['Crowded','צפוף'],['Cruise','הפלגה, שיט'],['Cucumber','מלפפון'],
+  ['Culminate','להגיע לשיא'],['Cumulative','מצטבר'],['Cup','כוס, ספל'],
+  ['Cupboard','ארון כלים'],['Cure','תרופה'],['Curl','להסתלסל, להתכווץ'],
+  ['Currently','כעת'],['Curriculum','תוכנית לימודים'],['Cut','לחתוך'],
+  ['Cycle','מחזור, אופניים'],['Daily','יומי'],['Damage','נזק, להזיק'],
+  ['Data','נתונים'],['Date','תאריך, דייט'],['Daughter','בת'],
+  ['Dawdle','להתבטל'],['Dawn','שחר, זריחה'],['De facto','הלכה למעשה'],
+];
+
+function addPresetWordsBatch2() {
+    if (localStorage.getItem('presets_added_v3')) return;
+    const existing = new Set(words.map(w => w.en.toLowerCase()));
+    for (let i = PRESET_WORDS_B2.length - 1; i >= 0; i--) {
+        const [en, he] = PRESET_WORDS_B2[i];
+        if (!existing.has(en.toLowerCase()))
+            words.unshift({ id: uid(), en, he, score:0, reviews:0, added: Date.now() });
+    }
+    localStorage.setItem('presets_added_v3', '1');
+}
+
+function addPresetWords() {
+    if (localStorage.getItem('presets_added_v2')) return;
+    const existing = new Set(words.map(w => w.en.toLowerCase()));
+    for (let i = PRESET_WORDS.length - 1; i >= 0; i--) {
+        const [en, he] = PRESET_WORDS[i];
+        if (!existing.has(en.toLowerCase()))
+            words.unshift({ id: uid(), en, he, score:0, reviews:0, added: Date.now() });
+    }
+    localStorage.setItem('presets_added_v2', '1');
+}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+load();
+addPresetWords();
+addPresetWordsBatch2();
+save();
+loadSyncState();
+renderWords();
+</script>
+</body>
+</html>
